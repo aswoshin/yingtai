@@ -82,4 +82,4 @@ Optional X pages display an adult-content entry prompt. The public directory and
 
 个人页默认关闭观看记录，开启后才开始统计。收藏、作者关注和播放器设置单独保存。主机部署可停止服务后备份整个数据目录和媒体目录；保留 `login.json` 与 SQLite 文件。Docker 部署先停止容器，备份命名卷 `yingtai-data` 及绑定的媒体目录，恢复后再启动。HLS 子目录是可重新生成的缓存。用 `docker compose down` 停止服务即可；加上 `-v` 会删除命名卷。
 
-GitHub Pages hosts project documentation and screenshots. Run the Python service or the container to use the database, media index, login and server-side playback.
+GitHub is used for version control and open-source releases. Run Yingtai on your own server using Python or Docker Compose. 映台由部署者自己的服务器运行，GitHub 用于代码管理和开源发布。
