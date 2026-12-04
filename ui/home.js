@@ -246,7 +246,7 @@ function mountCuratedHome({shell, node, button, link, channels, setArtwork, vide
         setStatus('已显示首批作品，其余榜单加载中…');
       });
       if(current!==controller) return;
-      
+
       showData(data);
       if(persist) remember('mode',mode==='archive' ? 'archive' : null);
       const partial=data.sources.some(part=>part.status && part.status!=='ok');

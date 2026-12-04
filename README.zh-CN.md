@@ -37,7 +37,7 @@ python3 server/serve.py
 
 - **本地媒体。** 子目录名作为默认作者。同名图片作为封面，同名 JSON 可补充标题、作者、发布时间、时长和标签。
 - **授权 HTTPS 片单。** 在 `media/catalog.json` 声明媒体直链或原站作品页。只有作品页的条目会保留来源链接。[片单示例与字段](docs/deployment.md#catalog)
-- **已有 HTML 列表。** `tools/import_listing.py` 调用仓库里的 Rust 解析器，读取兼容格式的本地 HTML 或公开 HTTPS 列表，追加到片库。需要 Rust 1.97+。
+- **已有 HTML 列表。** `tools/import_listing.py` 调用仓库里的 Rust 解析器，读取兼容格式的本地 HTML 或公开 HTTPS 列表，追加到片库。默认可用生产版 Python 卡片读取器；加 `--engine rust` 可构建并使用 Rust 内核（Rust 1.97+）。
 - **可选在线目录。** 设置 `YINGTAI_PUBLIC_X=1` 开启 X 页面。官方近期搜索可通过环境变量配置部署者自己的令牌。第三方可用性和访问权限由各服务决定。
 
 <img src="docs/media/watch.jpg" width="215" alt="窄屏播放详情"> <img src="docs/media/personal.jpg" width="530" alt="个人数据与观看覆盖率">

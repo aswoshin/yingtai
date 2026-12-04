@@ -47,7 +47,7 @@ For external media, create `media/catalog.json`. Replace the reserved example ad
 
 Click **片库 → 重新扫描媒体目录** after changes. Local IDs derive from the relative video path. Keep that path stable to preserve links and historical associations.
 
-支持的 HTML 卡片结构见 [Rust 示例](../rust/example.html)。用源站首页地址替换下面的示例域名。命令会通过 Cargo 编译锁定依赖，按作品页地址合并去重，写入 `media/imported.json`。也可将文件参数换成有权读取的公开 HTTPS 列表 URL。
+支持的 HTML 卡片结构见 [Rust 示例](../rust/example.html)。用源站首页地址替换下面的示例域名。命令优先使用已构建的 Rust release 程序，否则使用 Python 标准库解析。指定 `--engine rust` 会通过 Cargo 构建锁定依赖。结果按作品页地址合并去重，写入 `media/imported.json`。也可将文件参数换成有权读取的公开 HTTPS 列表 URL。
 
 ```sh
 python3 tools/import_listing.py rust/example.html --site https://media.example.org

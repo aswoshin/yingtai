@@ -37,7 +37,7 @@ For Docker, run `docker compose up -d --build` in the same directory. Compose bi
 
 - **Local media.** Subfolders supply default creator names. Put matching poster images and JSON metadata beside each film.
 - **Licensed catalogs.** Define HTTPS media or original work pages in `media/catalog.json`. Page-only entries link to the source player. See the [catalog format](docs/deployment.md#catalog).
-- **Saved and public listings.** The included Rust parser and `tools/import_listing.py` import cards from compatible HTML files or public HTTPS listing pages. This optional workflow requires Rust 1.97+.
+- **Saved and public listings.** The included Rust parser and `tools/import_listing.py` import cards from compatible HTML files or public HTTPS listing pages. The production Python card reader is included as a fallback. Pass `--engine rust` to build and use the Rust parser (Rust 1.97+).
 - **External directories.** Enable the X section with `YINGTAI_PUBLIC_X=1`. Official recent search accepts the operator’s own token. Provider availability and permissions apply.
 
 <img src="docs/media/watch.jpg" width="215" alt="Compact work details and transport"> <img src="docs/media/personal.jpg" width="530" alt="Personal viewing dashboard">

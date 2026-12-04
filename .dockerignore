@@ -1,6 +1,8 @@
 *
 !server/
-!server/*.py
+!server/**
+!tools/
+!tools/*.py
 !ui/
 !ui/**
 !assets/

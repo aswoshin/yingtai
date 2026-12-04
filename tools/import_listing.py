@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 from urllib.parse import urljoin, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
@@ -16,6 +17,7 @@ def main():
     parser.add_argument('source',help='Saved HTML file or public HTTPS list URL')
     parser.add_argument('--site',help='HTTPS site root for links in a saved document')
     parser.add_argument('--output',type=Path,default=ROOT/'media'/'imported.json')
+    parser.add_argument('--engine',choices=('auto','python','rust'),default='auto')
     args=parser.parse_args()
     remote=args.source.startswith('https://')
     site=args.site or (args.source if remote else '')
@@ -26,10 +28,17 @@ def main():
             raw=response.read(8*1024*1024+1)
             if len(raw)>8*1024*1024: parser.error('Listing exceeds 8 MiB')
     else: raw=Path(args.source).read_bytes()
-    with tempfile.NamedTemporaryFile(suffix='.html') as temp:
-        temp.write(raw);temp.flush()
-        result=subprocess.run(['cargo','run','--quiet','--locked','--manifest-path',str(ROOT/'rust/Cargo.toml'),'--',temp.name],check=True,stdout=subprocess.PIPE)
-    rows=json.loads(result.stdout)
+    binary=ROOT/'rust/target/release/parser-core'
+    if args.engine=='rust' or args.engine=='auto' and binary.is_file():
+        with tempfile.NamedTemporaryFile(suffix='.html') as temp:
+            temp.write(raw);temp.flush()
+            command=[str(binary)] if binary.is_file() else ['cargo','run','--quiet','--release','--locked','--manifest-path',str(ROOT/'rust/Cargo.toml'),'--']
+            result=subprocess.run([*command,temp.name],check=True,stdout=subprocess.PIPE)
+            rows=json.loads(result.stdout)
+    else:
+        sys.path.insert(0,str(ROOT/'server'))
+        from catalog_sdk import parse_listing_cards
+        rows=parse_listing_cards(raw.decode('utf-8-sig'),[])
     if not rows: parser.error('No supported film cards in this document. Existing catalog preserved.')
     output=args.output
     existing=json.loads(output.read_text()) if output.exists() else []
