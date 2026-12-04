@@ -1,0 +1,14 @@
+[package]
+name = "parser-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Pure Rust HTML parsing kernel shared by the PyO3 page-parser bindings"
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,0 +1,68 @@
+.player { container-type: inline-size; overflow: hidden; min-height: 160px; border-radius: 8px; background: #050505; color: white; color-scheme: dark }
+.player ::slotted(*) { width: 100% !important; max-width: none !important }
+.player > video { display: block; width: 100%; aspect-ratio: 16/9; border: 0; background: black; object-fit: contain; cursor: pointer }
+.transport { padding: 3px 14px 5px; border-top: 1px solid #272729; background: #141416; color: var(--ink); font-size: 13px }
+.timeline, .transport-actions, .jump-fields { display: flex; align-items: center }
+.timeline { gap: 10px; color: #cfcdca; font: 11px/1.3 var(--mono); font-variant-numeric: tabular-nums }
+.timeline-track { position: relative; flex: 1; min-width: 0; --preview-width: min(168px, 100%) }
+.transport input[type=range] {
+  --rail: linear-gradient(to right, var(--accent) var(--position, 0%), #4f4e50 var(--position, 0%));
+  display: block; appearance: none; height: 28px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+.timeline input { width: 100% }
+.transport input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--rail) }
+.transport input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: var(--rail) }
+.transport input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 9px; height: 9px; margin-top: -3px; border: 0; border-radius: 50%; background: #f7f5f0;
+}
+.transport input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #f7f5f0 }
+.transport input[type=range]:disabled { cursor: default; opacity: .5 }
+.timeline-preview { position: absolute; z-index: 2; bottom: 100%; width: var(--preview-width); overflow: hidden; border: 1px solid #5c5c5d; border-radius: 5px; background: #19191b; box-shadow: 0 3px 12px #0008; text-align: center; pointer-events: none }
+.timeline-preview canvas { display: block; width: 100%; height: auto; max-height: 96px; object-fit: contain }
+.timeline-preview span { display: block; padding: 3px 0; color: white; font: 12px/1.4 var(--mono) }
+.transport-actions { gap: 4px }
+.transport-actions button, .transport-settings summary {
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 42px; min-height: 42px; padding: 0;
+  border: 0; border-radius: 50%; color: #e8e7e4; background: transparent;
+}
+.transport-actions button:hover:not(:disabled), .transport-settings summary:hover, .transport-settings[open] summary {
+  color: white; background: #323234;
+}
+.transport-actions [data-icon] svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
+.transport-actions .play-control svg { width: 24px; height: 24px; fill: currentColor; stroke-width: 1; }
+.transport-actions [data-seconds]::after { content: attr(data-seconds); position: absolute; top: 50%; left: 50%; transform: translate(-50%,-38%); font: 650 7px/1 var(--sans); font-variant-numeric: tabular-nums }
+.mute-control { margin-left: auto }
+.volume-control { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 42px; color: #c4c1c0 }
+.volume-control input { --accent: #dfdedb; width: clamp(52px, 8vw, 88px); min-width: 0 }
+.volume-control output { min-width: 4ch; font: 10px/1.4 var(--mono); font-variant-numeric: tabular-nums }
+.transport select {
+  min-height: 38px; width: auto; padding: 4px; border: 1px solid transparent; border-radius: 5px;
+  background: #1c1c1e; color: #eeedea; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.transport select:hover { border-color: var(--line) }
+.transport-settings { position: relative }
+.transport-settings summary { list-style: none }
+.transport-settings summary::-webkit-details-marker { display: none }
+.jump-fields {
+  position: absolute; z-index: 4; right: 0; bottom: calc(100% + 5px); width: 190px; padding: 13px;
+  flex-direction: column; align-items: stretch; gap: 9px; border: 1px solid #4a494b; border-radius: 7px;
+  background: #212123; box-shadow: 0 7px 20px #0007;
+}
+.jump-fields label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px }
+.jump-fields input { width: 5em; min-height: 38px; padding: 5px 9px }
+@container (max-width: 480px) {
+  .transport-actions { display: grid; grid-template-columns: 44px 44px minmax(44px,1fr) auto 44px; gap: 0 4px;
+    grid-template-areas: "play back forward rate full" "mute volume volume volume settings"; }
+  .play-control { grid-area: play }
+  .back-control { grid-area: back }
+  .forward-control { grid-area: forward }
+  .transport select { grid-area: rate }
+  .full-control { grid-area: full }
+  .mute-control { grid-area: mute; margin-left: 0 }
+  .volume-control { grid-area: volume; padding-inline: 4px }
+  .volume-control input { flex: 1; width: auto }
+  .transport-settings { grid-area: settings }
+  .ios-native .transport-actions { display: flex; flex-wrap: wrap; justify-content: space-between }
+}
+.player:fullscreen { display: flex; flex-direction: column; justify-content: center; border-radius: 0 }
+.player:fullscreen > video, .player:fullscreen ::slotted(*) { flex: 1; min-height: 0; height: 0; object-fit: contain }
