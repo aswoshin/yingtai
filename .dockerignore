@@ -12,3 +12,20 @@
 !credits.html
 **/__pycache__
 **/*.pyc
+
+# Keep local account data out of the build context
+**/[Ss]essions
+**/[Aa]ccount
+**/[Cc]ookies*.txt
+**/[Cc]ookies*.json
+**/*.cookies
+**/login.json
+**/collect.token
+**/*.har
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.sqlite3-wal
+**/*.sqlite3-shm
+**/evidence
