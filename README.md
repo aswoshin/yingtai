@@ -2,7 +2,13 @@
 
 # Yingtai 映台
 
-**A self-hosted video workbench.** Build a library from your media folder or licensed catalog, browse films by creator or tag, and keep favorites, viewing history and playback preferences on your own server.
+**Yingtai is a self-hosted video workbench for 91Hub catalogs and curated X (Twitter) media.** Open a creator’s profile to explore more of their work, sort the discovery shelf by date or filter by duration, or visit the X directory to see which videos are trending.
+
+| What you want to browse | How it works in Yingtai |
+|---|---|
+| **91Hub works and creators** | Import a compatible listing you have permission to use. Cards show the available title, cover, creator and duration. Select a creator to browse their cataloged works. Page-only entries link to the original work. Entries with an authorized media URL play in Yingtai. |
+| **X (Twitter) picks** | Enable the X section to browse public rankings and featured accounts. Paste a public post link to view its images and videos, save a video, or open the original post for context. Search covers public archives and, with an eligible official API token, recent videos. |
+| **Your own collection** | Local files and licensed HTTPS catalogs also appear in discovery. Favorites, followed creators and opt-in viewing history stay on your server. |
 
 ![The production screening-room home page running against a local media library](docs/media/home.jpg)
 
