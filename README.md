@@ -6,6 +6,8 @@
 
 **A small screening room for films you keep close.** Browse three coastal photo studies, bring in your own videos, and hover over the timeline to see a single frame. The public edition runs locally with a browser and a handful of static files. A separate Rust tool reads saved HTML film catalogs.
 
+**[▶ Open the screening room](https://aswoshin.github.io/yingtai/)**
+
 ### Take a seat
 
 1. Clone the repository and start a local web server.
