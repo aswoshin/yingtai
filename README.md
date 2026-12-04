@@ -1,53 +1,51 @@
-[English](README.md) · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
 # Yingtai 映台
 
-![A vintage projector casts a coastal landscape onto the wall](docs/media/projection.jpg)
+**A self-hosted video workbench.** Build a library from your media folder or licensed catalog, browse films by creator or tag, and keep favorites, viewing history and playback preferences on your own server.
 
-**A small screening room for films you keep close.** Browse three coastal photo studies, bring in your own videos, and hover over the timeline to see a single frame. The public edition runs locally with a browser and a handful of static files. A separate Rust tool reads saved HTML film catalogs.
+![The production screening-room home page running against a local media library](docs/media/home.jpg)
 
-**[▶ Open the screening room](https://aswoshin.github.io/yingtai/)**
+### Run Yingtai
 
-### Take a seat
-
-1. Clone the repository and start a local web server.
-
-   ```sh
-   git clone https://github.com/aswoshin/yingtai.git
-   cd yingtai
-   python3 -m http.server 8000 --bind 127.0.0.1
-   ```
-
-2. Open [the screening room](http://127.0.0.1:8000/). Select **放映第一部** to play the first six-second study, or choose a film from the shelf.
-3. Choose **＋ 打开本地视频** to add your own browser-playable files. They stay on your device. Refreshing the tab clears these selections. Playback preferences are saved in your browser.
-
-![The public edition’s desktop film shelf with three coastal studies](docs/media/library.jpg)
-
-### Inside the player
-
-<p align="center"><img src="docs/media/player.jpg" alt="The compact player showing a sunset, with seek, volume and speed controls" width="265"></p>
-
-Scrub, change playback speed, set the forward and backward jump lengths, or enter full screen. With the player focused, use **Space** to play or pause and **← / →** to jump. On a desktop, hovering over the timeline opens a frame preview while the film continues to play. The mobile screenshot shows the same web app at a narrow viewport.
-
-### Read a catalog with Rust
-
-The optional command-line tool extracts visible film cards from a saved listing. The static screening room runs independently of Cargo. With Rust 1.97 or newer, from the repository root run
+Install **Python 3.10+**. The core server uses the standard library.
 
 ```sh
-cargo run --locked --manifest-path rust/Cargo.toml -- rust/example.html
+git clone https://github.com/aswoshin/yingtai.git
+cd yingtai
+python3 server/serve.py
 ```
 
-The command writes a JSON array to standard output. Each row has a stable key and title, plus available cover, author and duration fields. See the [sample HTML](rust/example.html) for the expected card markup and the [discovery parser](rust/src/port/listing.rs) for the extraction rules.
+Open [your local installation](http://127.0.0.1:9171/). Put videos in `media/`, open **片库** (Library), then choose **重新扫描媒体目录** (Rescan). Select **示例片库** for the bundled sample collection. The application UI is in Chinese.
+
+For Docker, run `docker compose up -d --build` in the same directory. Compose binds the port to loopback, mounts your media read-only and persists SQLite data and HLS renditions in a named volume. FFmpeg is included in the image. See the [deployment guide](docs/deployment.md) for HTTPS, site login and backups.
+
+### Across the workbench
+
+| Page | Features |
+|---|---|
+| Screening room and discovery | Curated shelves, publication windows, newest first, source and duration filters, progressive display |
+| Creators | Directory, creator profiles, work search, sorting and following |
+| Tags and search | Work and creator search, intersecting tags, counts and library rescans |
+| Player | Range seeking, single-frame hover preview, speed and volume, keyboard controls, original and low-bandwidth HLS for local files |
+| Collections and personal dashboard | Favorites, followed creators, player preferences, opt-in history, viewing coverage and preferences |
+| Optional X directory | Public rankings, creator directory, public posts, archive search and official recent search with an eligible token |
+
+![The discovery page with production filters and cards](docs/media/discovery.jpg)
+
+### Bring your sources
+
+- **Local media.** Subfolders supply default creator names. Put matching poster images and JSON metadata beside each film.
+- **Licensed catalogs.** Define HTTPS media or original work pages in `media/catalog.json`. Page-only entries link to the source player. See the [catalog format](docs/deployment.md#catalog).
+- **Saved and public listings.** The included Rust parser and `tools/import_listing.py` import cards from compatible HTML files or public HTTPS listing pages. This optional workflow requires Rust 1.97+.
+- **External directories.** Enable the X section with `YINGTAI_PUBLIC_X=1`. Official recent search accepts the operator’s own token. Provider availability and permissions apply.
+
+<img src="docs/media/watch.jpg" width="215" alt="Compact work details and transport"> <img src="docs/media/personal.jpg" width="530" alt="Personal viewing dashboard">
 
 ### Source and credits
 
-| Entry | What lives here |
-| --- | --- |
-| [index.html](index.html) · [room.js](room.js) | Film shelf, title search, local files and screening room |
-| [player.js](player.js) | Transport controls, single-frame preview and browser preferences |
-| [rust/](rust/) | Rust source, lockfile and offline catalog CLI |
-| [assets/](assets/) | Three silent six-second studies and their poster frames |
+[Production UI components](ui/) · [Python service](server/) · [Rust parser](rust/) · [Import tools](tools/) · [Deployment](docs/deployment.md) · [Notices](NOTICE.md)
 
-Rust, Cargo, regex and serde_json power the catalog reader. FFmpeg encoded the demo films, rust-anything supported the migration, and Playwright captured the interface. The hosted project also uses Python, PyO3, hls.js and NGINX. Photographer credits, upstream project links and third-party terms are listed [in the notices](NOTICE.md) and [inside the app](credits.html). Original code is available under the [MIT License](LICENSE).
+The distribution reuses Yingtai’s production views, player, tagging, SQLite personal-data modules, login and HLS code. Self-hosted source adapters read the operator’s own catalogs. Hosted accounts, sessions, private collection services and third-party media libraries are excluded. Original code is available under [MIT](LICENSE).
 
-![A strip of film winds through a lighthouse, a breaking wave and a sunset](docs/media/contact-sheet.jpg)
+![Projector and coastline illustration](docs/media/projection.jpg)

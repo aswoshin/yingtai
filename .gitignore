@@ -5,3 +5,6 @@ __pycache__/
 .env.*
 *.pem
 *.key
+data/
+media/*
+!media/README.md

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101012">
+  <title>登录 · 映台</title>
+  <script src="/site-login/theme.js"></script>
+  <link rel="stylesheet" href="/site-login/style.css">
+  <link rel="stylesheet" href="/site-login/theme.css">
+</head>
+<body>
+  <main class="entrance">
+    <figure class="poster">
+      <div class="brand"><img class="brand-mark" src="/site-login/brand.png" width="34" height="34" alt=""><span>映台</span></div>
+      <figcaption>私人放映室</figcaption>
+    </figure>
+    <section class="admission" aria-labelledby="heading">
+      <div class="entrance-tools"><button class="theme-switch" type="button"></button></div>
+      <div class="form-area">
+        <h1 id="heading">登录映台</h1>
+        <form method="post">
+          <div class="field">
+            <label for="username">网站账号</label>
+            <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <!--error-->
+          <button type="submit">进入放映室 <span class="arrow" aria-hidden="true"></span></button>
+        </form>
+        <p class="age-notice"><span aria-hidden="true">18+</span>仅限年满 18 周岁的用户访问</p>
+        <details class="credits"><summary>开源项目与影像署名 · Credits</summary><p><a href="https://www.python.org/">Python</a> · <a href="https://www.rust-lang.org/">Rust · Cargo</a> · <a href="https://github.com/rust-lang/regex">regex</a> · <a href="https://github.com/serde-rs/json">serde_json</a> · <a href="https://github.com/erkamyaman/rust-anything">rust-anything</a> · <a href="https://ffmpeg.org/">FFmpeg</a> · <a href="https://pyo3.rs/">PyO3</a> · <a href="https://github.com/video-dev/hls.js">hls.js</a> · <a href="https://github.com/videojs/videojs-contrib-hls">videojs-contrib-hls</a> · <a href="https://nginx.org/">NGINX</a> · <a href="https://playwright.dev/">Playwright</a></p><p>夏日主题摄影：<a href="https://unsplash.com/photos/JQ1wQMMPajo">Andy Arbeit</a> · <a href="https://unsplash.com/photos/cdVJkgjkHvA">Seungmin Yoon</a> · <a href="https://unsplash.com/photos/mXVm31Owiys">Marco D’Abramo</a> · <a href="https://unsplash.com/photos/zYUn7uvbmGQ">Tyler Zhang</a> · <a href="https://unsplash.com/photos/-v9rV2DK3Fw">Oh Taeyeon</a> · <a href="https://unsplash.com/photos/VxKmBtHDbJc">Adithya Krishna</a> · <a href="https://unsplash.com/photos/Zl0PSCbe_B8">Cuvii</a> · <a href="https://unsplash.com/license">Unsplash License</a></p><p><a href="https://github.com/aswoshin/yingtai">映台公开版源码 / GitHub</a></p></details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

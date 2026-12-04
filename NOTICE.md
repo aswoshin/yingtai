@@ -16,7 +16,7 @@ The MIT license in this repository covers original project code. Third-party wor
 | [NGINX](https://nginx.org/) | Production reverse proxy | 生产 HTTPS 反向代理 |
 | [Playwright](https://playwright.dev/) | Developer tooling and documentation screenshots | 开发工具与文档截图 |
 
-The static web app uses browser APIs and the bundled Yingtai player controls. Cargo resolves Rust dependencies from the lockfile. The production service also uses PyO3, hls.js and NGINX. hls.js credits Dailymotion and Brightcove and includes code derived from videojs-contrib-hls. These production components are listed for attribution.
+The self-hosted app includes Yingtai’s production page components, SQLite personal data and tag logic, mobile HLS generation and hls.js. Python’s standard library serves HTTP. The small static player preview remains available separately. Cargo resolves Rust dependencies from the lockfile. The production service also uses PyO3, hls.js and NGINX. hls.js credits Dailymotion and Brightcove and includes code derived from videojs-contrib-hls. The bundled hls.js distribution retains its [original copyright notice](notices/hls-1.7.4.LICENSE) and [Apache 2.0 license](notices/Apache-2.0.txt).
 
 ## Images and demo films · 影像与演示短片
 
@@ -31,3 +31,5 @@ The projector and contact-sheet illustrations were generated for this release us
 The named-character reference data in the parser is derived from Python’s html.entities.html5 table. See [Python licensing](https://docs.python.org/3/license.html) and the [HTML named character references](https://html.spec.whatwg.org/multipage/named-characters.html).
 
 The bundled Python license text is available in [notices/python-LICENSE.txt](notices/python-LICENSE.txt).
+
+The summer interface photographs are credited individually in [the asset list](ui/assets/summer-photography.md). Optional directory and search services include XPINK, NV-Pu-Sa, FxTwitter, Internet Archive and the official X API. These services are operated by their respective providers.

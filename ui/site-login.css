@@ -1,0 +1,149 @@
+:root {
+  color-scheme: dark;
+  --bg: #101012;
+  --ink: #f7f5f0;
+  --muted: #b2afab;
+  --accent: #ff6847;
+  --field-bg: #202022;
+  --border: #49484a;
+  --field-label: #dbd9d5;
+  --button-ink: #171312;
+  --button-hover: #ff8065;
+  --error: #ffae95;
+  --poster: url("/site-login/cinema.jpg");
+  font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="summer"] {
+  color-scheme: light;
+  --bg: #f9fcfb;
+  --ink: #163348;
+  --muted: #62675a;
+  --accent: #a84227;
+  --field-bg: #fffdf6;
+  --border: #c1bdad;
+  --field-label: #444d42;
+  --button-ink: #fffaf3;
+  --button-hover: #90351f;
+  --error: #922f20;
+  --poster: url("/site-login/summer.jpg");
+}
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0 }
+.entrance {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(360px, 1fr);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.poster {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin: 0;
+  min-height: 560px;
+  overflow: hidden;
+  padding: clamp(28px, 4.5vw, 76px);
+  color: #fffaf3;
+  background: #28211e;
+}
+.poster::before, .poster::after { position: absolute; inset: 0; width: 100%; height: 100% }
+.poster::before { content: ""; z-index: -2; background: var(--poster) 66% 55% / cover no-repeat }
+.poster::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(12 10 9 / .53), transparent 32%, transparent 48%, rgb(12 10 9 / .8)), linear-gradient(90deg, rgb(10 10 12 / .2), transparent 47%);
+}
+:root[data-theme="summer"] .poster { color: #163348; background: #fff5df; }
+:root[data-theme="summer"] .poster::after { content: none; }
+:root[data-theme="summer"] .poster .brand, :root[data-theme="summer"] figcaption {
+  align-self: flex-start; color: #163348; background: #f9fcfb; padding: .18em .32em; text-shadow: none;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -.06em;
+}
+.brand-mark { display: block; width: 35px; height: 35px; object-fit: contain }
+figcaption {
+  margin-block: 2.4em 0;
+  font-weight: 730;
+  line-height: 1.1;
+  font-size: clamp(40px, 5.1vw, 84px);
+  letter-spacing: -.07em;
+  text-shadow: 0 2px 28px rgb(0 0 0 / .25);
+}
+.admission {
+  display: grid;
+  place-items: center;
+  padding: clamp(36px, 6vw, 112px);
+  border-left: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.entrance-tools { position: absolute; top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); z-index: 1 }
+.form-area { width: min(100%, 356px) }
+h1 { margin: 0 0 clamp(28px, 3vw, 44px); font-size: clamp(38px, 3.5vw, 56px); line-height: 1.15; letter-spacing: -.065em; font-weight: 720 }
+form { display: grid; gap: 20px }
+.field { display: grid; gap: 8px }
+label { color: var(--field-label); font-size: 14px; font-weight: 600 }
+input, button { font: inherit }
+input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding-inline: 14px;
+  color: var(--ink);
+  background: var(--field-bg);
+  caret-color: var(--accent);
+}
+input:hover { border-color: var(--muted) }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+form button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  margin-top: 7px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  color: var(--button-ink);
+  background: var(--accent);
+  font-weight: 720;
+  cursor: pointer;
+}
+form button:hover { background: var(--button-hover) }
+.arrow { position: relative; width: 15px; height: 1.5px; background: currentColor }
+.arrow::after { content: ""; position: absolute; right: 0; top: 50%; width: 7px; height: 7px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateY(-50%) rotate(45deg) }
+.age-notice { display: flex; align-items: center; gap: 8px; margin: 23px 0 0; color: var(--muted); font-size: 12px }
+.age-notice span { display: inline-block; border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; font-size: 10px; font-weight: 650; line-height: 1.6 }
+.error { margin: 0; color: var(--error); font-size: 14px }
+@media (max-width: 720px) {
+  .entrance { display: block }
+  .poster { min-height: 0; height: clamp(190px, 30svh, 290px); padding: max(22px, env(safe-area-inset-top)) 26px 24px }
+  .poster::before { background-position: 64% 53% }
+  .brand { font-size: 22px; gap: 9px }
+  .brand-mark { width: 29px; height: 29px }
+  figcaption { font-size: clamp(35px, 8vw, 46px); margin: 0 }
+  .admission { border: none; padding: 32px max(24px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-bottom)) }
+  .form-area { max-width: 440px; width: 100% }
+  h1 { font-size: 34px; margin-bottom: 24px }
+  form { gap: 17px }
+}
+
+.credits { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.65 }
+.credits summary { cursor: pointer }
+.credits p { margin: 6px 0 }
+.credits a { color: inherit; text-underline-offset: 2px }

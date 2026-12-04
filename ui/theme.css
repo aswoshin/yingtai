@@ -1,0 +1,35 @@
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: none;
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 1px solid #ffffff38;
+  border-radius: 24px;
+  background: #202022;
+  color: #f5f0e6;
+  font: 600 13px/1.25 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.theme-switch:hover { color: white; background: #343335; border-color: #787273; }
+.theme-switch:focus-visible { outline: 2px solid #ff9574; outline-offset: 3px; }
+.theme-switch-icon { display: block; position: relative; width: 18px; height: 18px; flex: none; }
+.theme-switch-icon::before, .theme-switch-icon::after { content: ''; position: absolute; }
+.theme-switch[data-target=summer] .theme-switch-icon::before {
+  inset: 4.5px; border: 1.5px solid currentColor; border-radius: 50%;
+}
+.theme-switch[data-target=summer] .theme-switch-icon::after {
+  width: 2px; height: 2px; top: 8px; left: 8px; border-radius: 50%;
+  box-shadow: 0 -8px, 5.6px -5.6px, 8px 0, 5.6px 5.6px, 0 8px, -5.6px 5.6px, -8px 0, -5.6px -5.6px;
+}
+.theme-switch[data-target=night] { color: #334039; background: #faf9f4; border-color: #cdd0c5; }
+.theme-switch[data-target=night]:hover { background: #ebede4; border-color: #8c978b; color: #1b2921; }
+.theme-switch[data-target=night]:focus-visible { outline-color: #9a4022; }
+.theme-switch[data-target=night] .theme-switch-icon::before {
+  width: 13px; height: 13px; left: 4px; top: 0;
+  border-radius: 50%; box-shadow: -3.5px 3.5px 0 0 currentColor;
+}
+@media (pointer:coarse) { .theme-switch { min-width: 44px; min-height: 44px; } }

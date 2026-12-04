@@ -1,0 +1,14 @@
+services:
+  yingtai:
+    build: .
+    ports:
+      - "127.0.0.1:9171:9171"
+    environment:
+      YINGTAI_PUBLIC_X: "${YINGTAI_PUBLIC_X:-0}"
+      X_BEARER_TOKEN: "${X_BEARER_TOKEN:-}"
+    volumes:
+      - ./media:/app/media:ro
+      - yingtai-data:/app/data
+    restart: unless-stopped
+volumes:
+  yingtai-data:

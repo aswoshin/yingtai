@@ -1,53 +1,51 @@
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · **简体中文**
 
 # 映台 Yingtai
 
-![放映机的光束在墙上铺开一幅海岸风景](docs/media/projection.jpg)
+**自托管的视频工作台。** 从媒体文件夹或授权片单建立自己的片库，在创作者首页和选片台发现作品，按标签检索，到详情页播放，并把收藏、关注和观看进度保存在自己的服务器上。
 
-**给自己的影片留一间放映室。** 片架上有三段海岸光影习作，也可以放入电脑或手机里的视频。鼠标在时间线上停一停，就能看到那个时刻的画面。公开版用浏览器和静态文件即可运行，另附一个用 Rust 编写的离线 HTML 片单读取工具。
+![自托管映台的创作者放映室首页](docs/media/home.jpg)
 
-**[▶ 直接打开放映室](https://aswoshin.github.io/yingtai/)**
+### 启动自己的映台
 
-### 开始放映
-
-1. 下载源码，在仓库目录启动本地服务。
-
-   ```sh
-   git clone https://github.com/aswoshin/yingtai.git
-   cd yingtai
-   python3 -m http.server 8000 --bind 127.0.0.1
-   ```
-
-2. 打开[本机放映室](http://127.0.0.1:8000/)，点击 **放映第一部**，或从片架上选择一部六秒的海岸习作。
-3. 点击 **＋ 打开本地视频** 可加入浏览器支持的影片。文件留在自己的设备上，刷新标签页会清空这一批选择，播放器偏好保存在浏览器里。
-
-![公开版的真实桌面截图，片架展示温海、富士山和镰仓三个摄影习作](docs/media/library.jpg)
-
-### 坐进放映室
-
-<p align="center"><img src="docs/media/player.jpg" alt="窄屏播放器的实拍截图，可见时间线、跳转、音量和倍速控件" width="265"></p>
-
-播放时可以拖动进度、调整倍速、分别设定快进与快退的秒数，也可以全屏观看。焦点位于播放器时，按**空格**播放或暂停，按 **← / →** 跳转。桌面端将鼠标悬停在时间线上即可预览该时刻的单帧，当前影片仍继续播放。上图是同一应用在手机宽度下的实际布局。
-
-### 用 Rust 读取离线片单
-
-附带的命令行工具可从已保存的 HTML 列表中提取可见卡片。安装 Rust 1.97 或更新版本后，在仓库根目录执行以下命令。网页放映室本身可以单独运行。
+需要 **Python 3.10+**，核心服务只用标准库。在仓库根目录运行：
 
 ```sh
-cargo run --locked --manifest-path rust/Cargo.toml -- rust/example.html
+git clone https://github.com/aswoshin/yingtai.git
+cd yingtai
+python3 server/serve.py
 ```
 
-结果以 JSON 数组写入标准输出。每张卡片含有标识和标题，页面提供的封面、作者与时长也会保留。[示例 HTML](rust/example.html) 展示了片单结构，[卡片解析源码](rust/src/port/listing.rs) 给出了具体规则。
+打开 [本机映台](http://127.0.0.1:9171/)。将 MP4、WebM 等影片放入 `media/`，进入 **片库 → 重新扫描媒体目录**。也可以在片库中选「示例片库」先看播放效果。文件无需上传给第三方。
+
+使用 Docker Compose 时，在同一目录执行 `docker compose up -d --build`。容器带 FFmpeg，默认端口绑定本机，`./media` 以只读方式挂载，收藏、历史和 HLS 缓存使用持久卷。升级时保留该卷。域名、HTTPS、登录与备份步骤见[部署手册](docs/deployment.md)。
+
+### 从源文件到放映室
+
+| 页面 | 可用功能 |
+|---|---|
+| 创作者放映室与选片台 | 作品精选、时间范围、最新发布、来源与片长筛选、排序、增量显示 |
+| 创作者画廊与主页 | 按作者归组、搜索作品、关注作者、查看其余作品 |
+| 标签与搜索 | 标题和作者检索、标签交集、标签计数、片库重扫 |
+| 详情与播放 | 原文件、HTTP Range 跳转、时间线单帧预览、倍速、音量、键盘操作、本机媒体原画或省流 HLS |
+| 收藏与个人数据 | 收藏作品、关注作者、播放器偏好、可开启或暂停的观看历史、覆盖率与偏好统计 |
+| 可选 X 精选与搜索 | 公开榜单与博主目录、公开帖子、归档搜索；有官方 API 权限时可检索近期视频 |
+
+![生产版选片台组件读取自托管媒体目录](docs/media/discovery.jpg)
+
+### 接入自己的片源
+
+- **本地媒体。** 子目录名作为默认作者。同名图片作为封面，同名 JSON 可补充标题、作者、发布时间、时长和标签。
+- **授权 HTTPS 片单。** 在 `media/catalog.json` 声明媒体直链或原站作品页。只有作品页的条目会保留来源链接。[片单示例与字段](docs/deployment.md#catalog)
+- **已有 HTML 列表。** `tools/import_listing.py` 调用仓库里的 Rust 解析器，读取兼容格式的本地 HTML 或公开 HTTPS 列表，追加到片库。需要 Rust 1.97+。
+- **可选在线目录。** 设置 `YINGTAI_PUBLIC_X=1` 开启 X 页面。官方近期搜索可通过环境变量配置部署者自己的令牌。第三方可用性和访问权限由各服务决定。
+
+<img src="docs/media/watch.jpg" width="215" alt="窄屏播放详情"> <img src="docs/media/personal.jpg" width="530" alt="个人数据与观看覆盖率">
 
 ### 源码与致谢
 
-| 入口 | 内容 |
-| --- | --- |
-| [index.html](index.html) · [room.js](room.js) | 发现片库、片名搜索、本机文件选择与放映室 |
-| [player.js](player.js) | 播放器控件、单帧预览与本地偏好 |
-| [rust/](rust/) | Rust 源码、依赖锁文件与离线片单命令行工具 |
-| [assets/](assets/) | 三段六秒无声摄影习作及其封面 |
+[生产界面组件](ui/) · [Python 服务](server/) · [Rust 卡片解析](rust/) · [导入工具](tools/) · [部署手册](docs/deployment.md) · [许可与署名](NOTICE.md)
 
-片单工具使用 Rust、Cargo、regex 和 serde_json。演示短片由 FFmpeg 编码，迁移开发使用了 rust-anything，界面截图由 Playwright 拍摄。线上项目还使用 Python、PyO3、hls.js 和 NGINX。摄影师、上游项目与第三方条款列在[署名清单](NOTICE.md)和[应用内致谢页](credits.html)。项目原创代码采用 [MIT 许可证](LICENSE)。
+公开仓库复用映台生产版的页面、播放器、标签、SQLite 个人数据、登录和 HLS 代码；自托管数据入口由部署者配置。线上站点的既有账号、会话、私有采集服务及第三方作品库均不随仓库分发。原创代码采用 [MIT](LICENSE)。
 
-![胶片里依次映出灯塔、浪头与日落](docs/media/contact-sheet.jpg)
+![放映机投出海岸光影](docs/media/projection.jpg)
