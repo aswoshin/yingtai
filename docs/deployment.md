@@ -83,3 +83,13 @@ Optional X pages display an adult-content entry prompt. The public directory and
 个人页默认关闭观看记录，开启后才开始统计。收藏、作者关注和播放器设置单独保存。主机部署可停止服务后备份整个数据目录和媒体目录；保留 `login.json` 与 SQLite 文件。Docker 部署先停止容器，备份命名卷 `yingtai-data` 及绑定的媒体目录，恢复后再启动。HLS 子目录是可重新生成的缓存。用 `docker compose down` 停止服务即可；加上 `-v` 会删除命名卷。
 
 GitHub is used for version control and open-source releases. Run Yingtai on your own server using Python or Docker Compose. 映台由部署者自己的服务器运行，GitHub 用于代码管理和开源发布。
+
+### Catalog and playback performance
+
+The self-hosted library and creator pages fetch 48 titles per page. The watch page loads one work and up to 12 related titles. A rescan builds a replacement index while other requests keep using the last successful snapshot. Allow enough memory for both indexes during a rescan.
+
+Existing clients can still request the full list from `GET /api/library`. New clients can request `/api/library?page=1`, add `creator`, `examples=1` or `q`, and use `/api/work?key=example-screening` for one item. The favorites endpoint accepts `compact=1` for membership checks, `works=1` for current catalog cards and `delta: true` in a JSON update for just the changed record. A deletion returns `{"item": null}`.
+
+Keep the data volume when upgrading. The first profile request adds a history index and preference refresh metadata. The first dashboard visit after a history change may still aggregate the full history. Subsequent date filters reuse the lifetime ranking until the history changes or a new day starts.
+
+Run the offline regression checks from the repository root with `python3 -m unittest discover -s tests`.
