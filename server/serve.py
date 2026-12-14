@@ -71,7 +71,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not m or not any(m.groups()) or start>end or start>=size:
                     self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.end_headers();return
             self.send_response(206 if interval else 200)
-            self.send_header('Content-Type',mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
+            mime='video/mp2t' if path.suffix=='.ts' else mimetypes.guess_type(path.name)[0]
+            self.send_header('Content-Type',mime or 'application/octet-stream')
+            if path.suffix=='.ts': self.send_header('Cache-Control','private, no-store')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Accept-Ranges','bytes')
             self.send_header('Content-Length',str(end-start+1))
@@ -119,18 +121,40 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/personal/favorites': return self.result(personal.favorites(owner,data))
         elif path in ROUTES:
             self.owner()
-            return self.body(200,'text/html; charset=utf-8',(UI/'app.html').read_bytes().replace(b'<html ',b'<html data-public-x ' if PUBLIC_X else b'<html ').replace(b'<body ', b'<body data-login ' if AUTH else b'<body '))
+            modules={'theme','personal','shell','site-search','curation'}
+            modules.update({'/':['home'],'/watch':['player','hls'],'/discover':['discover'],
+                            '/creator':['creator-profile'],'/creators':['creator-gallery'],
+                            '/personal':['personal-page'],'/tags':['tags-page'],
+                            '/x':['x-search','x-feed'],'/x-search':['x-search','x-feed']}.get(path,()))
+            html=re.sub(rb'<script src="/([a-z-]+)\.js"></script>',
+                        lambda m:m[0] if m[1].decode() in modules else b'',(UI/'app.html').read_bytes())
+            return self.body(200,'text/html; charset=utf-8',html.replace(b'<html ',b'<html data-public-x ' if PUBLIC_X else b'<html ').replace(b'<body ', b'<body data-login ' if AUTH else b'<body '))
         elif PUBLIC_X and path in ('/api/x/ranking','/api/x/creators'):
             return self.result(xfeeds.feed(path.rsplit('/',1)[1],param('period','rising'),param('page','1'),param('revision')))
         elif PUBLIC_X and path=='/api/x/search-sources': return self.result({'recent':bool(xsearch.bearer())})
         elif PUBLIC_X and path=='/api/x/favorites': return self.result(personal.x_favorites(self.owner()))
         elif path=='/api/discovery': return self.result(library.index().catalog(param('mode')=='archive'))
-        elif path=='/api/library': return self.result(list(library.index().rows.values()))
+        elif path=='/api/work':
+            work=library.index().work(param('key'))
+            if work is None: return self.result({'error':'片库中没有这部作品'},404)
+            return self.result(work)
+        elif path=='/api/library':
+            lib=library.index()
+            if 'page' not in query: return self.result(list(lib.rows.values()))
+            return self.result(lib.page(int(param('page')),creator=param('creator',None),
+                                        query=param('q'),examples=param('examples')=='1'))
         elif path in ('/api/tags','/api/tags/status'):
             lib=library.index()
             if path.endswith('status'): return self.result(lib.status())
             return self.result({**tagging.query(lib.db,tag_ids=query.get('tag',[]),page=int(param('page','1')),keyword=param('q')), 'status':lib.status()})
-        elif path=='/api/personal/favorites': return self.result(personal.favorites(self.owner()))
+        elif path=='/api/personal/favorites':
+            records=personal.favorites(self.owner(),compact=param('compact')=='1')
+            if param('works')=='1':
+                catalog=library.index().rows
+                for record in records:
+                    if record['kind']=='video':
+                        record['card']=catalog.get(record['id'])
+            return self.result(records)
         elif path=='/api/personal/state':
             owner=self.owner()
             with personal.connect() as db: return self.result({**personal.state(db,owner),'player':personal.player_settings(db,owner)})
@@ -141,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
         elif match:=re.fullmatch(r'/hls/(mobile|original)/([a-zA-Z0-9_-]{1,64}-[a-f0-9]{24})/(index\.m3u8|s[0-9]{6,}\.ts)',path):
             mode,version,name=match.groups()
             if not streams.cache.entry(version).started: return self.result({'error':'Missing media'},404)
+            if name.endswith('.ts'):
+                return self.file(streams.engines[mode].file(version,name))
             mime,data=streams.engines[mode].read(version,name)
             return self.body(200,mime,data)
         elif path.startswith('/media/'):

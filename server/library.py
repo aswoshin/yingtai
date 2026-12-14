@@ -68,6 +68,13 @@ class Library:
             self.db.execute('INSERT INTO tag_works VALUES(?,?,?)',(row['key'],json.dumps(row),row['sources']==['examples']))
             tagging.store(self.db,row)
         self.db.commit()
+        self.by_author = {}
+        self.newest = sorted(self.rows.values(),key=lambda r:(-(tagging.upload_time(r) or 0),r['key']))
+        self.sections = {True:[], False:[]}
+        for row in self.newest:
+            self.sections[row['sources']==['examples']].append(row)
+            if row['authorUid']:
+                self.by_author.setdefault(row['authorUid'],[]).append(row)
 
     def add(self,key,title,attrs,source,video,cover,published,author,root):
         if not isinstance(key,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}',key) or key in self.rows:
@@ -92,12 +99,36 @@ class Library:
         sources=[dict(id=s,label=name,status='ok',count=sum(s in r['sources'] for r in items)) for s,name in labels.items() if (s=='examples')==examples]
         return dict(items=items,sources=sources,capturedOn=time.strftime('%Y-%m-%d'))
 
+    def work(self, key):
+        item=self.rows.get(key)
+        if not item: return None
+        author_items=self.by_author.get(item['authorUid'],[])
+        related=[dict(key=r['key'],title=r['title']) for r in author_items[:13] if r['key']!=key][:12]
+        return dict(item=item,related=related,more=len(author_items)>13)
+
+    def page(self, page, *, creator=None, query='', examples=False):
+        size=48
+        if page<1: raise ValueError('页码无效')
+        if creator is not None:
+            rows=self.by_author.get(creator,[])
+        elif query:
+            q=query.casefold()
+            rows=[r for r in self.newest if q in (r['title']+' '+r['author']).casefold()]
+        else:
+            rows=self.sections[examples]
+        offset=(page-1)*size
+        return dict(items=rows[offset:offset+size],page=page,total=len(rows),more=offset+size<len(rows))
+
     def status(self):
         return dict(state='complete',updatedAt=self.updated,totalWorks=len(self.rows),archiveWorks=3,
                     liveWorks=len(self.rows)-3,message='已读取当前媒体目录与片单。')
 
 def index(refresh=False):
     global _INDEX
+    # Existing readers keep their snapshot while a single writer validates a replacement.
+    current=_INDEX
+    if current is not None and not refresh:
+        return current
     with LOCK:
         if _INDEX is None or refresh:
             _INDEX=Library()

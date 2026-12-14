@@ -20,6 +20,21 @@ CREATE TABLE IF NOT EXISTS watches(
  title TEXT NOT NULL, labels TEXT NOT NULL, spans TEXT NOT NULL, seconds REAL NOT NULL,
  position REAL NOT NULL, duration REAL NOT NULL, updated REAL NOT NULL, PRIMARY KEY(owner,sid));
 CREATE INDEX IF NOT EXISTS recent ON watches(owner,updated DESC);
+CREATE INDEX IF NOT EXISTS watch_video ON watches(owner,video,updated DESC);
+CREATE TABLE IF NOT EXISTS preference_state(
+ owner TEXT PRIMARY KEY, revision INTEGER NOT NULL, refreshed TEXT);
+CREATE TRIGGER IF NOT EXISTS watch_added AFTER INSERT ON watches BEGIN
+ INSERT INTO preference_state VALUES(NEW.owner,1,NULL)
+ ON CONFLICT(owner) DO UPDATE SET revision=revision+1,refreshed=NULL;
+END;
+CREATE TRIGGER IF NOT EXISTS watch_changed AFTER UPDATE ON watches BEGIN
+ INSERT INTO preference_state VALUES(NEW.owner,1,NULL)
+ ON CONFLICT(owner) DO UPDATE SET revision=revision+1,refreshed=NULL;
+END;
+CREATE TRIGGER IF NOT EXISTS watch_removed AFTER DELETE ON watches BEGIN
+ INSERT INTO preference_state VALUES(OLD.owner,1,NULL)
+ ON CONFLICT(owner) DO UPDATE SET revision=revision+1,refreshed=NULL;
+END;
 CREATE TABLE IF NOT EXISTS preferences(
  owner TEXT NOT NULL, label TEXT NOT NULL, score REAL NOT NULL, videos INTEGER NOT NULL,
  PRIMARY KEY(owner,label));
@@ -99,7 +114,7 @@ def x_favorites(owner, key=None, card=None):
         return {'saved':card is not None}
 
 
-def favorites(owner, change=None):
+def favorites(owner, change=None, *, compact=False):
     with connect() as db:
         if change is not None:
             kind,key,name,save=(change.get(k) for k in ('kind','id','name','save'))
@@ -129,11 +144,17 @@ def favorites(owner, change=None):
                         SELECT owner,id,? FROM favorites WHERE owner=? AND kind='video' AND id=?""",
                         (json.dumps(data,ensure_ascii=False),owner,key))
             if change.get('metadataOnly'):return {'ok':True}
-        rows=db.execute("""SELECT f.kind,f.id,f.name,f.added,c.metadata FROM favorites f
+        elif compact:
+            return [dict(r) for r in db.execute('SELECT kind,id FROM favorites WHERE owner=?',(owner,))]
+        sql="""SELECT f.kind,f.id,f.name,f.added,c.metadata FROM favorites f
             LEFT JOIN favorite_cards c ON f.kind='video' AND f.owner=c.owner AND f.id=c.id
-            WHERE f.owner=? ORDER BY f.added DESC""",(owner,))
-        return [dict(kind=r['kind'],id=r['id'],name=r['name'],added=r['added'],
-                     **({'card':json.loads(r['metadata'])} if r['metadata'] else {})) for r in rows]
+            WHERE f.owner=?"""
+        delta=change is not None and change.get('delta') is True
+        rows=(db.execute(sql+' AND f.kind=? AND f.id=?',(owner,kind,key)) if delta else
+              db.execute(sql+' ORDER BY f.added DESC',(owner,)))
+        items=[dict(kind=r['kind'],id=r['id'],name=r['name'],added=r['added'],
+                    **({'card':json.loads(r['metadata'])} if r['metadata'] else {})) for r in rows]
+        return {'item':items[0] if items else None} if delta else items
 
 def number(value, maximum):
     if type(value) not in (int,float) or not math.isfinite(value) or not 0<=value<=maximum:
@@ -220,8 +241,10 @@ def watch_day(timestamp):
 def group_sessions(rows):
     videos={}
     for row in rows:  # Newest first. Keep the last position even when a work has several sessions.
-        v=videos.setdefault(row['video'],dict(key=row['video'],title=row['title'],position=row['position'],
-            updated=row['updated'],duration=row['duration'],seconds=0,spans=[],days=set(),labels={}))
+        v=videos.get(row['video'])
+        if v is None:
+            v=videos[row['video']]=dict(key=row['video'],title=row['title'],position=row['position'],
+                updated=row['updated'],duration=row['duration'],seconds=0,spans=[],days=set(),labels={})
         v['seconds']+=row['seconds']
         if not v['duration'] and row['duration']:v['duration']=row['duration']
         v['spans'].extend(json.loads(row['spans']))
@@ -280,8 +303,9 @@ def overview(owner, page=1, days=0, drill='', value=''):
         raise ValueError('统计筛选无效')
     now=time.time();end=watch_day(now)
     with connect() as db:
-        update_preferences=not drill and page==1
-        db.execute('BEGIN IMMEDIATE' if update_preferences else 'BEGIN')
+        db.execute('BEGIN')
+        stamp=db.execute('SELECT revision,refreshed FROM preference_state WHERE owner=?',(owner,)).fetchone()
+        update_preferences=not drill and page==1 and (not stamp or stamp['refreshed']!=end.isoformat())
         first=db.execute('SELECT MIN(updated) FROM watches WHERE owner=?',(owner,)).fetchone()[0]
         start=end-timedelta(days=days-1) if days else watch_day(first) if first is not None else end
         since=datetime.combine(start,day_time.min,WATCH_ZONE).timestamp()
@@ -294,9 +318,6 @@ def overview(owner, page=1, days=0, drill='', value=''):
             if first is not None and first<since:
                 all_rows=db.execute('SELECT * FROM watches WHERE owner=? ORDER BY updated DESC,seq DESC,sid',(owner,))
                 lifetime=preference_ranking(group_sessions(all_rows),now)
-            db.execute('DELETE FROM preferences WHERE owner=?',(owner,))
-            db.executemany('INSERT INTO preferences VALUES(?,?,?,?)',
-                           [(owner,p['label'],p['score'],p['videos']) for p in lifetime])
         top=[p for p in ranked if p['videos']>=2][:12]
         unit,series=trend_buckets(rows,start,end)
         coverage={k:0 for k in ('early','middle','high','unknown')}
@@ -330,9 +351,23 @@ def overview(owner, page=1, days=0, drill='', value=''):
         revision=f"{end}:{settings['epoch']}:{len(rows)}:{sum(r['seq'] for r in rows)}:{rows[0]['updated'] if rows else 0}"
         week=db.execute('SELECT COALESCE(SUM(seconds),0) FROM watches WHERE owner=? AND updated>?',
                         (owner,now-7*86400)).fetchone()[0]
-        return dict(**settings,revision=revision,videos=len(videos),seconds=sum(r['seconds'] for r in rows),
+        result=dict(**settings,revision=revision,videos=len(videos),seconds=sum(r['seconds'] for r in rows),
                     week=week,
                     sessions=len(rows),activeDays=len({watch_day(r['updated']) for r in rows}),
                     start=start.isoformat(),end=end.isoformat(),hasHistory=first is not None,
                     preferences=top,unit=unit,series=series,coverage=coverage,
                     history=history,matched=total,page=page,more=page*20<total)
+        # Release the read snapshot before seeking the write lock. Never publish
+        # rankings if a checkpoint or history clear raced with aggregation.
+        if update_preferences and first is not None:
+            db.commit()
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('INSERT OR IGNORE INTO preference_state VALUES(?,0,NULL)',(owner,))
+            claimed=db.execute('''UPDATE preference_state SET refreshed=? WHERE owner=?
+                AND revision=? AND refreshed IS NOT ?''',
+                (end.isoformat(),owner,stamp['revision'] if stamp else 0,end.isoformat()))
+            if claimed.rowcount:
+                db.execute('DELETE FROM preferences WHERE owner=?',(owner,))
+                db.executemany('INSERT INTO preferences VALUES(?,?,?,?)',
+                               [(owner,p['label'],p['score'],p['videos']) for p in lifetime])
+        return result
