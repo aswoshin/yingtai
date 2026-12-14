@@ -51,12 +51,17 @@ const Site = {https: url => url && (/^https:\/\//.test(url) || url.startsWith('/
   }
   function message(text){const el=node('p','self-message',text);el.setAttribute('role','status');return el}
   async function get(path){const r=await fetch(path);const data=await r.json();if(!r.ok)throw Error(data.error||'读取失败');return data}
-  let saved=await personalAPI('/favorites');
+  const saved=await personalAPI(path==='/favorites'?'/favorites?works=1':'/favorites?compact=1');
+  const keys=new Set(saved.map(r=>r.kind+':'+r.id));
   function toggle(kind,id,name,card){
-    const active=()=>saved.some(s=>s.kind===kind&&s.id===id);
+    const key=kind+':'+id, active=()=>keys.has(key);
     const control=button('',async()=>{
       control.disabled=true;
-      try{saved=await personalAPI('/favorites',{kind,id,name,save:!active(),card});draw();if(path==='/favorites')location.reload()}
+      try{
+        const result=await personalAPI('/favorites',{kind,id,name,save:!active(),card,delta:true});
+        if(result.item)keys.add(key);else keys.delete(key);
+        draw();if(path==='/favorites')location.reload();
+      }
       catch(error){control.title=error.message}
       finally{control.disabled=false}
     });
@@ -89,9 +94,16 @@ const Site = {https: url => url && (/^https:\/\//.test(url) || url.startsWith('/
     }
     if(path==='/tags'){document.title='标签索引 · 映台';mountTagsPage(shared);return}
     if(path==='/personal'){document.title='个人数据 · 映台';style('personal-page.css');mountPersonalPage({...shared,login:()=>location.assign('/site-login')}).accountChanged(true,'我的片库');return}
-    const all=await get('/api/library');
+    const current=Math.max(1,parseInt(params.get('page'),10)||1);
+    function pager(data){
+      const nav=node('nav','self-tools');
+      const address=n=>url(path,{...Object.fromEntries(params),page:n});
+      if(current>1)nav.append(link('上一页',address(current-1)));
+      if(data.more)nav.append(link('下一页',address(current+1)));
+      if(nav.childElementCount)main.append(nav);
+    }
     if(path==='/watch'){
-      const item=all.find(v=>v.key===params.get('key'));if(!item)throw Error('片库中没有这部作品');
+      const {item,related,more}=await get(url('/api/work',{key:params.get('key')||''}));
       page(item.title);
       if(item.page)main.append(link('到来源网站观看 ↗',item.page,'self-follow'));
       if(!item.src){main.append(message('这部作品由来源网站提供播放。'),toggle('video',item.key,item.title,item));return}
@@ -124,37 +136,42 @@ const Site = {https: url => url && (/^https:\/\//.test(url) || url.startsWith('/
       column.append(player,feedback,tags,toggle('video',item.key,item.title,item));
       tracker.attach(video,item.key,item.title,column);tracker.accountChanged(true);
       if(item.author){side.append(link(item.author,authorAddress(item),'title'),follow({name:item.author,uid:item.authorUid}));}
-      for(const other of all.filter(v=>v.authorUid===item.authorUid && v.key!==item.key))side.append(link(other.title,workURL(other.key)));
+      for(const other of related)side.append(link(other.title,workURL(other.key)));
+      if(more)side.append(link('查看作者全部作品',authorAddress(item)));
       layout.append(column,side);main.append(layout);return;
     }
     if(path==='/creator'){
-      const id=params.get('id'), items=all.filter(i=>i.authorUid===id&&id);if(!items.length)throw Error('创作者没有已收录的作品');
+      const id=params.get('id');
+      if(!id)throw Error('创作者编号无效');
+      const data=await get(url('/api/library',{creator:id,page:current})), items=data.items;
+      if(!items.length){page('本页暂无作品');pager(data);return}
       page('创作者主页');style('creator-profile.css');const owner={name:items[0].author};
-      mountCreatorProfile({...shared,target:main,owner,uid:id,page:1,items,card:v=>videoCard(v).element,workURL,
-        save:follow({uid:id,name:owner.name}),download:()=>{},loadBio:el=>{el.textContent='片库收录 '+items.length+' 部作品'}});return;
+      mountCreatorProfile({...shared,target:main,owner,uid:id,page:current,items,card:v=>videoCard(v).element,workURL,
+        save:follow({uid:id,name:owner.name}),download:()=>{},loadBio:el=>{el.textContent='片库收录 '+data.total+' 部作品'}});pager(data);return;
     }
     const grid=node('div','grid');
     if(path==='/favorites'){
       page('收藏与关注');
       for(const record of saved.filter(s=>s.kind==='author'))main.append(link(record.name,url('/creator',{id:record.id}),'self-follow'));
       for(const record of saved.filter(s=>s.kind==='video')){
-        const v=all.find(v=>v.key===record.id);
+        const v=record.card;
         if(v)grid.append(videoCard(v).element);
         else {const tile=node('article','card',record.name+' · 已移出片库');tile.append(toggle('video',record.id,record.name));grid.append(tile)}
       }
       if(!saved.length)main.append(message('收藏作品或关注作者后，可以在这里找到。'));
     }else{
       page('作品片库');const q=(params.get('q')||'').toLocaleLowerCase();
-      const pieces=all.filter(v=>params.get('examples')==='1'?v.sources.includes('examples'):!v.sources.includes('examples'));
+
       const tools=node('div','self-tools');tools.append(link('我的媒体','/library'),link('示例片库','/library?examples=1'),
         button('重新扫描媒体目录',async e=>{e.currentTarget.disabled=true;try{await personalRefresh();location.reload()}catch(err){main.append(message(err.message))}}));
       main.append(tools);
       if(params.get('scope')==='search_users'){
-        page('搜索创作者');
+        page('搜索创作者');const all=await get('/api/library');
         for(const c of Curation.creators(all.filter(v=>v.author.toLocaleLowerCase().includes(q))).creators)grid.append(link(c.name,authorAddress(c.featured),'title'));
       }else{
-        const rows=(q?all:pieces).filter(v=>(v.title+' '+v.author).toLocaleLowerCase().includes(q));Curation.newestFirst(rows);
-        for(const item of rows)grid.append(videoCard(item).element);
+        const data=await get(url('/api/library',{page:current,q,examples:params.get('examples')||'0'}));
+        for(const item of data.items)grid.append(videoCard(item).element);
+        if(grid.childElementCount || current>1){main.append(grid);pager(data);return}
       }
       if(!grid.childElementCount)main.append(message(q?'没有匹配的结果。':'把影片放入 media/，再点击「重新扫描媒体目录」。也可以先打开示例片库。'));
     }
